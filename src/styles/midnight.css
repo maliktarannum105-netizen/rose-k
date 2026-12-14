@@ -22,20 +22,25 @@ body,
   padding: 0;
   width: 100%;
   height: 100%;
+  height: 100svh;
   height: 100dvh;
   background-color: var(--bg-black);
   color: var(--ivory);
   overflow: hidden;
   overscroll-behavior: none;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 .exhibition-stage {
-  position: relative;
+  position: fixed;
+  inset: 0;
   width: 100%;
   height: 100%;
+  height: 100svh;
   height: 100dvh;
   background: radial-gradient(
     circle at 50% 42%,
@@ -466,11 +471,104 @@ body,
   opacity: 0.72;
 }
 
-@media (max-width: 640px) {
+/* Tablets (portrait & landscape) */
+@media (min-width: 641px) and (max-width: 1024px) {
   .inscription-layer {
-    bottom: calc(52px + env(safe-area-inset-bottom));
+    bottom: calc(clamp(54px, 8dvh, 80px) + env(safe-area-inset-bottom));
   }
   .inscription-text {
-    font-size: 13.5px;
+    font-size: 15px;
+  }
+  .study-dots {
+    left: calc(26px + env(safe-area-inset-left));
+    bottom: calc(22px + env(safe-area-inset-bottom));
+    gap: 14px;
+  }
+  .study-dot {
+    padding: 10px;
+    margin: -10px;
+  }
+  .audio-control-wrap {
+    right: calc(26px + env(safe-area-inset-right));
+    bottom: calc(18px + env(safe-area-inset-bottom));
+  }
+  .audio-btn {
+    height: 34px;
+    padding: 0 12px;
+  }
+}
+
+/* Phones (portrait & narrow viewports) */
+@media (max-width: 640px) {
+  .inscription-layer {
+    bottom: calc(68px + env(safe-area-inset-bottom));
+    padding: 0 20px;
+  }
+  .inscription-text {
+    font-size: 14px;
+    letter-spacing: 0.045em;
+    max-width: 90vw;
+  }
+  .study-dots {
+    left: calc(18px + env(safe-area-inset-left));
+    bottom: calc(18px + env(safe-area-inset-bottom));
+    gap: 14px;
+  }
+  .study-dot {
+    padding: 12px;
+    margin: -12px;
+  }
+  .study-dot::after {
+    width: 5px;
+    height: 5px;
+  }
+  .audio-control-wrap {
+    right: calc(16px + env(safe-area-inset-right));
+    bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+  .audio-btn {
+    height: 36px;
+    padding: 0 12px;
+    gap: 7px;
+  }
+  .audio-track-label {
+    font-size: 12px;
+  }
+  .entry-ring {
+    width: 44px;
+    height: 44px;
+  }
+  .entry-label {
+    font-size: 15px;
+  }
+}
+
+/* Short landscape phones (e.g., 844x390) */
+@media (max-height: 500px) and (orientation: landscape) {
+  .inscription-layer {
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    padding: 0 120px;
+  }
+  .inscription-text {
+    font-size: 12.5px;
+  }
+  .study-dots {
+    left: calc(16px + env(safe-area-inset-left));
+    bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+  .audio-control-wrap {
+    right: calc(16px + env(safe-area-inset-right));
+    bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+  .audio-btn {
+    height: 30px;
+    padding: 0 10px;
+  }
+}
+
+/* Touch devices: hide hover-triggered volume popover so tapping play/pause stays crisp */
+@media (hover: none) and (pointer: coarse) {
+  .audio-popover {
+    display: none;
   }
 }

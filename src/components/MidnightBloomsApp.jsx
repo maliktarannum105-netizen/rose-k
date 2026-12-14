@@ -44,9 +44,16 @@ class SceneErrorBoundary extends Component {
 
 export default function MidnightBloomsApp() {
   const [webglSupported] = useState(() => detectWebGL());
-  const [isMobile, setIsMobile] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth <= 768 : true
-  );
+  const [viewport, setViewport] = useState(() => {
+    if (typeof window === 'undefined') return { isMobile: true, isTablet: false };
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    return {
+      isMobile: w <= 768 || (h <= 500 && w <= 960),
+      isTablet: w > 768 && w <= 1100,
+    };
+  });
+  const isMobile = viewport.isMobile;
   const [revealed, setRevealed] = useState(false);
   const [entered, setEntered] = useState(true);
   const [studyIndex, setStudyIndex] = useState(0);
@@ -71,10 +78,19 @@ export default function MidnightBloomsApp() {
 
   useEffect(() => {
     const handleResize = () => {
-      setIsMobile(window.innerWidth <= 768);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      setViewport({
+        isMobile: w <= 768 || (h <= 500 && w <= 960),
+        isTablet: w > 768 && w <= 1100,
+      });
     };
     window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', handleResize);
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('orientationchange', handleResize);
+    };
   }, []);
 
   const handleFirstInteract = useCallback(() => {

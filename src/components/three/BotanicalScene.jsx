@@ -46,63 +46,82 @@ export default function BotanicalScene({
   const controlsRef = useRef();
   const { camera, size } = useThree();
   const hasPlayedIntro = useRef(false);
+  const prevStudyRef = useRef(studyIndex);
 
-  // Responsive camera distance so the full bouquet fits cleanly with generous black negative space
+  const aspect = Math.max(0.38, size.width / Math.max(1, size.height));
+  const isPortrait = aspect < 0.82;
+  const isShortLandscape = size.height <= 520 && aspect > 1.3;
+
+  // Responsive camera distance so the full bouquet fits cleanly across phones, tablets, and desktops
   const baseDistance = useMemo(() => {
-    const aspect = Math.max(0.4, size.width / Math.max(1, size.height));
     const fovRad = THREE.MathUtils.degToRad(36);
-    const neededHeight = isMobile ? 4.2 : 4.05;
-    const neededWidth = isMobile ? 2.75 : 3.3;
+    const neededHeight = isShortLandscape ? 3.95 : isPortrait ? 4.35 : 4.1;
+    const neededWidth = isPortrait ? 3.65 : isMobile ? 3.55 : 3.6;
 
     const distForHeight = (neededHeight * 0.5) / Math.tan(fovRad * 0.5);
     const hFov = 2 * Math.atan(Math.tan(fovRad * 0.5) * aspect);
     const distForWidth = (neededWidth * 0.5) / Math.tan(hFov * 0.5);
 
     return Math.max(distForHeight, distForWidth);
-  }, [size.width, size.height, isMobile]);
+  }, [aspect, isPortrait, isShortLandscape, isMobile]);
 
   useEffect(() => {
     const preset = STUDY_PRESETS[studyIndex] || STUDY_PRESETS[0];
     const dir = preset.offset.clone().normalize();
-    const targetCamPos = preset.target.clone().addScaledVector(dir, baseDistance * preset.distMultiplier);
+    const responsiveTarget = preset.target.clone();
+    if (isPortrait && studyIndex === 0) {
+      // Center bouquet cleanly horizontally & vertically above inscription on portrait phones/tablets
+      responsiveTarget.x = 0.04;
+      responsiveTarget.y = 0.05;
+    } else if (isShortLandscape && studyIndex === 0) {
+      responsiveTarget.y = 0.16;
+    }
+    const targetCamPos = responsiveTarget.clone().addScaledVector(dir, baseDistance * preset.distMultiplier);
 
     if (!hasPlayedIntro.current) {
       hasPlayedIntro.current = true;
+      prevStudyRef.current = studyIndex;
       camera.position.copy(
-        preset.target.clone().addScaledVector(dir, baseDistance * 1.18)
+        responsiveTarget.clone().addScaledVector(dir, baseDistance * 1.14)
       );
       if (controlsRef.current) {
-        controlsRef.current.target.copy(preset.target);
+        controlsRef.current.target.copy(responsiveTarget);
         controlsRef.current.update();
       }
       gsap.to(camera.position, {
         x: targetCamPos.x,
         y: targetCamPos.y,
         z: targetCamPos.z,
-        duration: 1.4,
+        duration: 1.2,
         ease: 'power2.out',
       });
       return;
     }
 
+    const isStudySwitch = prevStudyRef.current !== studyIndex;
+    prevStudyRef.current = studyIndex;
+    const tweenDuration = isStudySwitch ? 1.9 : 0.45;
+
     gsap.to(camera.position, {
       x: targetCamPos.x,
       y: targetCamPos.y,
       z: targetCamPos.z,
-      duration: 2.2,
-      ease: 'power2.inOut',
+      duration: tweenDuration,
+      ease: isStudySwitch ? 'power2.inOut' : 'power2.out',
+      overwrite: 'auto',
     });
 
     if (controlsRef.current) {
       gsap.to(controlsRef.current.target, {
-        x: preset.target.x,
-        y: preset.target.y,
-        z: preset.target.z,
-        duration: 2.2,
-        ease: 'power2.inOut',
+        x: responsiveTarget.x,
+        y: responsiveTarget.y,
+        z: responsiveTarget.z,
+        duration: tweenDuration,
+        ease: isStudySwitch ? 'power2.inOut' : 'power2.out',
+        overwrite: 'auto',
       });
     }
-  }, [studyIndex, baseDistance, camera]);
+  }, [studyIndex, baseDistance, camera, isPortrait, isShortLandscape]);
 
   useFrame(({ clock }, delta) => {
     const t = clock.getElapsedTime();
@@ -281,7 +300,7 @@ export default function BotanicalScene({
         enableZoom={false}
         enableDamping
         dampingFactor={0.045}
-        rotateSpeed={0.45}
+        rotateSpeed={isMobile ? 0.65 : 0.45}
         minPolarAngle={Math.PI * 0.34}
         maxPolarAngle={Math.PI * 0.58}
         minAzimuthAngle={-Math.PI * 0.42}
