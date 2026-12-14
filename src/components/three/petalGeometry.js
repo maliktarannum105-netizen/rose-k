@@ -59,13 +59,14 @@ function buildParametricSurface(uSegs, vSegs, evaluatePoint) {
 }
 
 /**
- * Rose petal: cupped obovate profile with claw base, ruffled edge, and outward-curled rim.
+ * Rose petal v2: cupped obovate bowl, rolled lateral wings, delicate cleft, and outward-curled rim.
  */
 export function createRosePetalGeometry({
   width = 0.56,
   height = 0.72,
   cupDepth = 0.22,
   curlOut = 0.18,
+  wingRoll = 0.12,
   ruffle = 0.025,
   seed = 1.0,
   uSegs = 26,
@@ -73,27 +74,36 @@ export function createRosePetalGeometry({
 } = {}) {
   const evalFn = (u, v) => {
     const s = (u - 0.5) * 2; // -1..1
-    // Narrow base claw swelling to wide upper lobe, slight organic notch near tip
-    const baseTaper = 0.16 + 0.84 * Math.pow(Math.sin(Math.min(1, v * 0.92 + 0.08) * Math.PI * 0.58), 0.65);
-    const tipRound = 1 - Math.pow(smoothstep(0.76, 1.0, v), 1.8) * 0.48;
-    const heartNotch = 1 - Math.exp(-Math.pow(s * 5.2, 2)) * smoothstep(0.86, 1.0, v) * 0.055;
+    const baseTaper = 0.14 + 0.86 * Math.pow(Math.sin(Math.min(1, v * 0.92 + 0.08) * Math.PI * 0.58), 0.62);
+    const tipRound = 1 - Math.pow(smoothstep(0.74, 1.0, v), 1.75) * 0.45;
+    const heartNotch = 1 - Math.exp(-Math.pow(s * 5.0, 2)) * smoothstep(0.84, 1.0, v) * 0.07;
     const halfW = width * 0.5 * baseTaper * tipRound;
 
     const x = s * halfW;
-    // Cupped bowl across width, peaking in mid-petal
+    // Deep velvet cup across width
     const cupFactor = Math.sin(v * Math.PI * 0.88);
     const cupZ = (1 - s * s) * cupDepth * cupFactor;
+
     // Outward recurve at top lip (+Z away from rose heart)
-    const curlFactor = Math.pow(smoothstep(0.56, 1.0, v), 2.0);
+    const curlFactor = Math.pow(smoothstep(0.52, 1.0, v), 1.9);
     const curlZ = curlOut * curlFactor * (0.65 + 0.35 * (1 - s * s * 0.5));
 
-    // Organic edge ruffle & asymmetry
-    const edgeMask = smoothstep(0.25, 1.0, Math.abs(s)) * smoothstep(0.3, 0.95, v);
-    const organic = fbm2D(u * 4.2 + seed * 3.1, v * 4.2 + seed * 1.7, 3);
-    const wave = Math.sin(s * 6.5 + seed * 2.4) * ruffle * edgeMask + organic * 0.028 * smoothstep(0.1, 0.8, v);
+    // Iconic scrolled lateral wings on upper-left and upper-right corners
+    const wingMask = Math.pow(smoothstep(0.32, 1.0, Math.abs(s)), 1.55) * Math.pow(smoothstep(0.42, 1.0, v), 1.35);
+    const wingScrollZ = wingRoll * wingMask;
+    const wingDropY = -wingRoll * wingMask * 0.28;
 
-    const y = v * height * heartNotch - curlFactor * curlOut * 0.24;
-    const z = cupZ + curlZ + wave;
+    // Organic edge ruffle, subtle radial pleats & asymmetry
+    const edgeMask = smoothstep(0.22, 1.0, Math.abs(s)) * smoothstep(0.28, 0.95, v);
+    const organic = fbm2D(u * 4.5 + seed * 3.1, v * 4.5 + seed * 1.7, 3);
+    const radialPleat = Math.sin(s * 8.5 + seed) * 0.008 * Math.sin(v * Math.PI);
+    const wave =
+      Math.sin(s * 6.5 + seed * 2.4) * ruffle * edgeMask +
+      organic * 0.028 * smoothstep(0.1, 0.8, v) +
+      radialPleat;
+
+    const y = v * height * heartNotch - curlFactor * curlOut * 0.24 + wingDropY;
+    const z = cupZ + curlZ + wingScrollZ + wave;
     return [x, y, z];
   };
 
@@ -143,45 +153,50 @@ export function createCallaSpatheGeometry({
 }
 
 /**
- * Oriental/Burgundy Lily tepal: pointed lanceolate shape with central nectar furrow and graceful recurve.
+ * Oriental Lily tepal: deep trumpet throat flaring into a sculpted lanceolate star
+ * with central nectar furrow and dramatic graceful tip recurve.
  */
 export function createLilyTepalGeometry({
-  width = 0.52,
-  length = 1.45,
-  recurve = 0.58,
-  ruffle = 0.04,
+  width = 0.48,
+  length = 1.24,
+  recurve = 0.68,
+  ruffle = 0.018,
   seed = 3.0,
   uSegs = 26,
-  vSegs = 36,
+  vSegs = 38,
 } = {}) {
   const evalFn = (u, v) => {
-    const s = (u - 0.5) * 2;
-    // Pointed lanceolate silhouette
-    const envelope = Math.pow(Math.sin(Math.min(1, v * 0.96 + 0.04) * Math.PI), 0.72);
-    const taperTip = 1 - Math.pow(smoothstep(0.62, 1.0, v), 1.4) * 0.32;
-    const halfW = width * 0.5 * envelope * taperTip;
-
+    const s = (u - 0.5) * 2; // -1..1
+    // Authentic Oriental lily profile: slender trumpet claw -> full belly at v~0.44 -> crisp acuminate point
+    const clawToBelly = Math.pow(Math.sin(Math.min(1, v * 0.92 + 0.06) * Math.PI * 0.88), 0.78);
+    const pointTaper = 1 - Math.pow(smoothstep(0.46, 1.0, v), 1.48) * 0.96;
+    const halfW = width * 0.5 * clawToBelly * pointTaper;
     const x = s * halfW;
 
-    // Central nectar furrow (V-groove near base fading smoothly toward tip)
-    const furrow = -Math.exp(-Math.pow(s * 4.5, 2)) * 0.058 * (1 - smoothstep(0.45, 0.95, v));
-    // Gentle concave upward cup across tepal width
-    const cup = -(1 - s * s) * 0.055 * Math.sin(v * Math.PI);
+    // Sculpted central midrib crease & gentle concave cup near throat transitioning to convex arch at tip
+    const furrow = -Math.exp(-Math.pow(s * 5.2, 2)) * 0.038 * Math.sin(v * Math.PI * 0.95);
+    const transverseArch =
+      (1 - s * s) * (0.045 * (1 - smoothstep(0.15, 0.72, v)) - 0.032 * smoothstep(0.45, 0.95, v));
 
-    // Graceful outward arch & backward recurve
-    const archAngle = v * (0.75 + recurve * Math.pow(v, 1.35));
-    const forwardReach = Math.sin(archAngle) * length * 0.72;
-    const verticalLift = (1 - Math.cos(archAngle * 0.85)) * length * 0.42;
+    // Trumpet throat rises along +Y first, sweeps gracefully outward along +Z, then curls smoothly back (-Y)
+    const archTheta = v * (1.28 + recurve * Math.pow(v, 1.35));
+    const z =
+      Math.pow(v, 1.15) * length * 0.78 +
+      Math.sin(v * Math.PI * 0.78) * length * 0.14 -
+      Math.pow(smoothstep(0.76, 1.0, v), 2.1) * recurve * 0.14;
+    const y =
+      Math.sin(v * Math.PI * 0.58) * length * 0.42 -
+      Math.pow(smoothstep(0.48, 1.0, v), 1.85) * recurve * length * 0.46 +
+      Math.cos(archTheta * 0.35) * 0.03 +
+      furrow +
+      transverseArch;
 
-    // Ruffled tepal margin
-    const edgeMask = smoothstep(0.35, 1.0, Math.abs(s)) * Math.sin(v * Math.PI);
-    const organic = fbm2D(u * 5.0 + seed * 2.3, v * 5.5 + seed, 3);
-    const edgeWave = (Math.sin(v * 18.0 + seed) * ruffle + organic * 0.03) * edgeMask;
+    // Gentle organic margin undulation
+    const edgeMask = smoothstep(0.42, 1.0, Math.abs(s)) * Math.sin(v * Math.PI);
+    const wave =
+      (Math.sin(v * 11.0 + seed) * ruffle + fbm2D(u * 3.2 + seed, v * 3.2 + seed, 2) * 0.011) * edgeMask;
 
-    // Orient tepal growing along +Z outward and +Y upward, then curling down at tip
-    const y = Math.cos(v * 1.15) * length * 0.52 * v + (1 - v) * 0.05 - Math.pow(smoothstep(0.55, 1.0, v), 2.0) * recurve * 0.48 + cup + furrow + edgeWave;
-    const z = forwardReach + verticalLift * 0.18;
-    return [x, y, z];
+    return [x, y + wave, z];
   };
 
   return buildParametricSurface(uSegs, vSegs, evalFn);
@@ -292,27 +307,104 @@ export function createTaperedStemGeometry(points, baseRadius = 0.036, tipRadius 
 }
 
 /**
- * Hand-tied spiral bouquet stem curving from below the ribbon waist through (0,0,0)
- * up into the flower head position `relHead`.
+ * True flat woven silk ribbon tail along a 3D CatmullRomCurve3 with gentle twist and tailored V-notch end.
+ */
+export function createSilkRibbonTailGeometry(points, width = 0.088, lengthSegs = 28, twistAmount = 0.38) {
+  const curve = new THREE.CatmullRomCurve3(points);
+  const widthSegs = 6;
+  const cols = widthSegs + 1;
+  const rows = lengthSegs + 1;
+  const positions = new Float32Array(cols * rows * 3);
+  const uvs = new Float32Array(cols * rows * 2);
+  const indices = [];
+
+  const pt = new THREE.Vector3();
+  const tan = new THREE.Vector3();
+  const side = new THREE.Vector3();
+  const normal = new THREE.Vector3();
+  const refForward = new THREE.Vector3(0, 0, 1);
+
+  for (let iv = 0; iv <= lengthSegs; iv++) {
+    const v = iv / lengthSegs;
+    curve.getPointAt(v, pt);
+    curve.getTangentAt(v, tan).normalize();
+
+    side.crossVectors(refForward, tan);
+    if (side.lengthSq() < 0.0001) side.set(1, 0, 0);
+    side.normalize();
+    normal.crossVectors(tan, side).normalize();
+
+    const twist = v * twistAmount;
+    const cosT = Math.cos(twist);
+    const sinT = Math.sin(twist);
+
+    const wScale = 0.72 + 0.32 * smoothstep(0.0, 0.35, v);
+
+    for (let iu = 0; iu <= widthSegs; iu++) {
+      const u = iu / widthSegs;
+      const s = (u - 0.5) * 2; // -1..1
+      const halfW = width * 0.5 * wScale;
+      // Subtle tailored V-notch cut at the bottom tip of the ribbon
+      const notchPull = smoothstep(0.86, 1.0, v) * (1 - Math.abs(s)) * 0.075;
+      const flutter = Math.sin(v * Math.PI * 2.5) * (1 - s * s) * 0.008;
+
+      const rx = side.x * cosT + normal.x * sinT;
+      const ry = side.y * cosT + normal.y * sinT;
+      const rz = side.z * cosT + normal.z * sinT;
+      const nx = -side.x * sinT + normal.x * cosT;
+      const ny = -side.y * sinT + normal.y * cosT;
+      const nz = -side.z * sinT + normal.z * cosT;
+
+      const idx = iv * cols + iu;
+      positions[idx * 3] = pt.x + rx * s * halfW + nx * flutter - tan.x * notchPull;
+      positions[idx * 3 + 1] = pt.y + ry * s * halfW + ny * flutter - tan.y * notchPull;
+      positions[idx * 3 + 2] = pt.z + rz * s * halfW + nz * flutter - tan.z * notchPull;
+      uvs[idx * 2] = u;
+      uvs[idx * 2 + 1] = 1 - v;
+    }
+  }
+
+  for (let iv = 0; iv < lengthSegs; iv++) {
+    for (let iu = 0; iu < widthSegs; iu++) {
+      const a = iv * cols + iu;
+      const b = a + 1;
+      const c = a + cols;
+      const d = c + 1;
+      indices.push(a, b, c);
+      indices.push(b, d, c);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/**
+ * Hand-tied spiral bouquet stem curving from neatly trimmed bottom ends below the ribbon waist
+ * through (0,0,0) up into the flower head position `relHead`.
  */
 export function buildBouquetStemGeometry({
   relHead = [0, 1.3, 0],
   waistOffset = [0, 0],
   lowerSplay = [0, 0],
   bow = [0, 0],
-  baseRadius = 0.036,
-  tipRadius = 0.025,
+  baseRadius = 0.025,
+  tipRadius = 0.017,
 } = {}) {
   const pts = [
-    new THREE.Vector3(lowerSplay[0], -1.55, lowerSplay[1]),
+    new THREE.Vector3(lowerSplay[0], -0.84, lowerSplay[1]),
     new THREE.Vector3(waistOffset[0], 0.0, waistOffset[1]),
     new THREE.Vector3(
       relHead[0] * 0.48 + bow[0],
-      relHead[1] * 0.46,
+      relHead[1] * 0.48,
       relHead[2] * 0.48 + bow[1]
     ),
     new THREE.Vector3(relHead[0], relHead[1], relHead[2]),
   ];
-  return createTaperedStemGeometry(pts, baseRadius, tipRadius, 36, 12);
+  return createTaperedStemGeometry(pts, baseRadius, tipRadius, 32, 10);
 }
 

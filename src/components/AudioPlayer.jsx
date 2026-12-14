@@ -49,13 +49,16 @@ const AudioPlayer = forwardRef(function AudioPlayer({ onPlaybackUpdate }, ref) {
   const ytContainerRef = useRef(null);
   const localAudioRef = useRef(null);
   const fadeTimerRef = useRef(null);
-  const timeSyncRef = useRef(null);
+  const rafSyncRef = useRef(null);
   const volumeRef = useRef(0.75);
   const userPausedRef = useRef(false);
   const hasConfirmedPlayingRef = useRef(false);
   const hasSoughtHookRef = useRef(false);
   const pendingFadeRef = useRef(false);
   const triedFallbackRef = useRef(false);
+  const isBufferingRef = useRef(false);
+  const activeVideoIdRef = useRef(PRIMARY_YOUTUBE_ID);
+  const syncAnchorRef = useRef({ ytTime: 0, perfTime: 0, lastRawYtTime: -1 });
 
   volumeRef.current = volume;
 
@@ -97,34 +100,15 @@ const AudioPlayer = forwardRef(function AudioPlayer({ onPlaybackUpdate }, ref) {
     }, durationMs / steps);
   }, []);
 
-  // Poll current playback time for synchronized chorus lyrics
+  // Notify parent of playback / gesture state changes
   useEffect(() => {
-    if (!isPlaying) {
-      if (timeSyncRef.current) {
-        clearInterval(timeSyncRef.current);
-        timeSyncRef.current = null;
-      }
-      onPlaybackUpdate?.({ isPlaying: false, currentTime: 0 });
-      return;
-    }
-
-    timeSyncRef.current = setInterval(() => {
-      let currentTime = 0;
-      if (sourceMode === 'local' && localAudioRef.current) {
-        currentTime = localAudioRef.current.currentTime || 0;
-      } else if (sourceMode === 'youtube' && ytPlayerRef.current?.getCurrentTime) {
-        currentTime = ytPlayerRef.current.getCurrentTime() || 0;
-      }
-      onPlaybackUpdate?.({ isPlaying: true, currentTime });
-    }, 120);
-
-    return () => {
-      if (timeSyncRef.current) {
-        clearInterval(timeSyncRef.current);
-        timeSyncRef.current = null;
-      }
-    };
-  }, [isPlaying, sourceMode, onPlaybackUpdate]);
+    onPlaybackUpdate?.({
+      isPlaying,
+      currentTime: 0,
+      needsGesture,
+      videoId: activeVideoIdRef.current,
+    });
+  }, [isPlaying, needsGesture, onPlaybackUpdate]);
 
   useEffect(() => {
     let cancelled = false;
@@ -202,18 +186,30 @@ const AudioPlayer = forwardRef(function AudioPlayer({ onPlaybackUpdate }, ref) {
             onStateChange: (event) => {
               if (cancelled) return;
               if (event.data === YT.PlayerState.PLAYING) {
+                isBufferingRef.current = false;
                 hasConfirmedPlayingRef.current = true;
                 hasSoughtHookRef.current = true;
+                const rawTime = ytPlayerRef.current?.getCurrentTime?.() || HOOK_START_SECONDS;
+                syncAnchorRef.current = {
+                  ytTime: rawTime,
+                  perfTime: performance.now(),
+                  lastRawYtTime: rawTime,
+                };
                 setNeedsGesture(false);
                 setIsPlaying(true);
                 if (pendingFadeRef.current) {
                   pendingFadeRef.current = false;
                   fadeToTargetVolume('youtube');
                 }
+              } else if (event.data === YT.PlayerState.BUFFERING) {
+                isBufferingRef.current = true;
               } else if (event.data === YT.PlayerState.PAUSED) {
+                isBufferingRef.current = false;
                 pendingFadeRef.current = false;
                 setIsPlaying(false);
               } else if (event.data === YT.PlayerState.ENDED) {
+                isBufferingRef.current = true;
+                syncAnchorRef.current = { ytTime: HOOK_START_SECONDS, perfTime: performance.now(), lastRawYtTime: -1 };
                 ytPlayerRef.current?.seekTo?.(HOOK_START_SECONDS, true);
                 ytPlayerRef.current?.playVideo?.();
               }
@@ -226,6 +222,8 @@ const AudioPlayer = forwardRef(function AudioPlayer({ onPlaybackUpdate }, ref) {
                 ytPlayerRef.current?.cueVideoById
               ) {
                 triedFallbackRef.current = true;
+                activeVideoIdRef.current = FALLBACK_TOPIC_ID;
+                syncAnchorRef.current = { ytTime: HOOK_START_SECONDS, perfTime: performance.now(), lastRawYtTime: -1 };
                 ytPlayerRef.current.loadVideoById({
                   videoId: FALLBACK_TOPIC_ID,
                   startSeconds: HOOK_START_SECONDS,
@@ -252,7 +250,7 @@ const AudioPlayer = forwardRef(function AudioPlayer({ onPlaybackUpdate }, ref) {
     return () => {
       cancelled = true;
       clearFade();
-      if (timeSyncRef.current) clearInterval(timeSyncRef.current);
+      if (rafSyncRef.current) cancelAnimationFrame(rafSyncRef.current);
       if (localAudioRef.current) {
         localAudioRef.current.pause();
         localAudioRef.current = null;
@@ -292,6 +290,7 @@ const AudioPlayer = forwardRef(function AudioPlayer({ onPlaybackUpdate }, ref) {
       ytPlayerRef.current.unMute?.();
       ytPlayerRef.current.setVolume?.(0);
       if (!hasSoughtHookRef.current) {
+        hasSoughtHookRef.current = true;
         ytPlayerRef.current.seekTo?.(HOOK_START_SECONDS, true);
       }
       ytPlayerRef.current.playVideo();

@@ -128,23 +128,29 @@ export default function CallaLily({
             normalMap={spatheTex.normalMap}
             normalScale={new THREE.Vector2(0.75, 0.75)}
             roughnessMap={spatheTex.roughnessMap}
-            roughness={0.48}
+            roughness={0.44}
             metalness={0.02}
-            sheen={0.58}
-            sheenColor="#681D30"
-            sheenRoughness={0.52}
-            clearcoat={0.34}
-            clearcoatRoughness={0.32}
-            transmission={0.06}
-            thickness={0.28}
-            attenuationColor="#681D30"
-            attenuationDistance={0.45}
+            sheen={0.72}
+            sheenColor="#8a1530"
+            sheenRoughness={0.46}
+            clearcoat={0.4}
+            clearcoatRoughness={0.28}
+            transmission={0.09}
+            thickness={0.26}
+            attenuationColor="#6e0e25"
+            attenuationDistance={0.42}
             side={THREE.DoubleSide}
           />
         </mesh>
 
         <mesh geometry={spadixGeo} position={[0, 0.54, -0.02]} rotation={[-0.08, 0, 0]} castShadow>
-          <meshStandardMaterial color="#4a312b" roughness={0.94} metalness={0.0} />
+          <meshStandardMaterial
+            color="#d49b35"
+            emissive="#3a2204"
+            emissiveIntensity={0.25}
+            roughness={0.72}
+            metalness={0.05}
+          />
         </mesh>
 
         <WaterDroplets droplets={droplets} segments={isMobile ? 10 : 14} />

@@ -4,17 +4,17 @@ import * as THREE from 'three';
 const UP = new THREE.Vector3(0, 1, 0);
 
 const sharedWaterMaterial = new THREE.MeshPhysicalMaterial({
-  color: new THREE.Color('#f7f2f0'),
-  roughness: 0.02,
+  color: new THREE.Color('#ffffff'),
+  roughness: 0.015,
   metalness: 0.0,
-  transmission: 0.94,
+  transmission: 0.96,
   ior: 1.333,
   thickness: 0.14,
-  attenuationColor: new THREE.Color('#2a0b15'),
-  attenuationDistance: 0.35,
+  attenuationColor: new THREE.Color('#4f1024'),
+  attenuationDistance: 0.38,
   clearcoat: 1.0,
-  clearcoatRoughness: 0.02,
-  envMapIntensity: 2.8,
+  clearcoatRoughness: 0.015,
+  envMapIntensity: 3.4,
   transparent: true,
   opacity: 0.98,
 });

@@ -161,7 +161,7 @@ export default function BlackIris({
       <group position={relHead} rotation={headRotation} scale={scale}>
         <mesh position={[0, -0.14, 0]} scale={[1.1, 2.2, 1.1]} rotation={[0.08, 0.4, 0]}>
           <coneGeometry args={[0.068, 0.26, 12, 1, true]} />
-          <meshStandardMaterial color="#231621" roughness={0.82} side={THREE.DoubleSide} />
+          <meshStandardMaterial color="#380d1e" roughness={0.76} side={THREE.DoubleSide} />
         </mesh>
 
         {standards.map((std, i) => (
@@ -173,13 +173,13 @@ export default function BlackIris({
                   normalMap={stdTex.normalMap}
                   normalScale={new THREE.Vector2(0.85, 0.85)}
                   roughnessMap={stdTex.roughnessMap}
-                  roughness={0.78}
-                  sheen={0.85}
-                  sheenColor="#6e4466"
-                  sheenRoughness={0.62}
-                  transmission={0.09}
+                  roughness={0.74}
+                  sheen={0.92}
+                  sheenColor="#7a193b"
+                  sheenRoughness={0.54}
+                  transmission={0.1}
                   thickness={0.16}
-                  attenuationColor="#382333"
+                  attenuationColor="#4f0d25"
                   side={THREE.DoubleSide}
                 />
               </mesh>
@@ -197,13 +197,13 @@ export default function BlackIris({
                   normalMap={fallTex.normalMap}
                   normalScale={new THREE.Vector2(0.95, 0.95)}
                   roughnessMap={fallTex.roughnessMap}
-                  roughness={0.88}
-                  sheen={0.94}
-                  sheenColor="#5a3454"
-                  sheenRoughness={0.68}
-                  transmission={0.04}
-                  thickness={0.22}
-                  attenuationColor="#382333"
+                  roughness={0.82}
+                  sheen={0.98}
+                  sheenColor="#6e1434"
+                  sheenRoughness={0.58}
+                  transmission={0.06}
+                  thickness={0.2}
+                  attenuationColor="#420a1f"
                   side={THREE.DoubleSide}
                 />
               </mesh>
@@ -215,7 +215,12 @@ export default function BlackIris({
                   scale={[0.018 * tuft.scale, 0.022 * tuft.scale, 0.026 * tuft.scale]}
                 >
                   <sphereGeometry args={[1, 6, 6]} />
-                  <meshStandardMaterial color="#59433a" roughness={0.95} />
+                  <meshStandardMaterial
+                    color="#d4982a"
+                    emissive="#2e1a03"
+                    emissiveIntensity={0.2}
+                    roughness={0.78}
+                  />
                 </mesh>
               ))}
 

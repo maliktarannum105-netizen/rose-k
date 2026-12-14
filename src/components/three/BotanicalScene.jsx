@@ -4,32 +4,31 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import gsap from 'gsap';
 import StudioLighting from './StudioLighting.jsx';
-import CallaLily from './flowers/CallaLily.jsx';
+import AtmosphericVFX from './AtmosphericVFX.jsx';
 import VelvetRose from './flowers/VelvetRose.jsx';
-import BlackIris from './flowers/BlackIris.jsx';
 import BurgundyLily from './flowers/BurgundyLily.jsx';
 import BotanicalBudsAndFoliage from './flowers/BotanicalBudsAndFoliage.jsx';
 
-const TIE_ORIGIN = [0, -0.82, -0.04];
+const TIE_ORIGIN = [0, -0.58, 0];
 
 // 3 curated editorial camera studies for smooth transitions
 const STUDY_PRESETS = [
   {
     id: 'full',
-    offset: new THREE.Vector3(0.12, 0.38, 1.0),
-    target: new THREE.Vector3(0, 0.04, 0.1),
+    offset: new THREE.Vector3(0.04, 0.24, 1.0),
+    target: new THREE.Vector3(0, 0.14, 0.04),
     distMultiplier: 1.0,
   },
   {
     id: 'heart',
-    offset: new THREE.Vector3(-0.24, 0.34, 1.0),
-    target: new THREE.Vector3(0.02, 0.24, 0.18),
+    offset: new THREE.Vector3(-0.22, 0.26, 1.0),
+    target: new THREE.Vector3(0.02, 0.34, 0.16),
     distMultiplier: 0.72,
   },
   {
     id: 'silhouette',
-    offset: new THREE.Vector3(0.72, 0.26, 0.8),
-    target: new THREE.Vector3(-0.02, 0.12, 0.08),
+    offset: new THREE.Vector3(0.68, 0.22, 0.8),
+    target: new THREE.Vector3(-0.02, 0.18, 0.06),
     distMultiplier: 0.88,
   },
 ];
@@ -48,12 +47,12 @@ export default function BotanicalScene({
   const { camera, size } = useThree();
   const hasPlayedIntro = useRef(false);
 
-  // Responsive camera distance so the full bouquet occupies ~65-75% of mobile viewport
+  // Responsive camera distance so the full bouquet fits cleanly with generous black negative space
   const baseDistance = useMemo(() => {
     const aspect = Math.max(0.4, size.width / Math.max(1, size.height));
     const fovRad = THREE.MathUtils.degToRad(36);
-    const neededHeight = isMobile ? 3.55 : 3.45;
-    const neededWidth = isMobile ? 2.45 : 2.95;
+    const neededHeight = isMobile ? 4.2 : 4.05;
+    const neededWidth = isMobile ? 2.75 : 3.3;
 
     const distForHeight = (neededHeight * 0.5) / Math.tan(fovRad * 0.5);
     const hFov = 2 * Math.atan(Math.tan(fovRad * 0.5) * aspect);
@@ -80,7 +79,7 @@ export default function BotanicalScene({
         x: targetCamPos.x,
         y: targetCamPos.y,
         z: targetCamPos.z,
-        duration: 3.1,
+        duration: 1.4,
         ease: 'power2.out',
       });
       return;
@@ -105,11 +104,13 @@ export default function BotanicalScene({
     }
   }, [studyIndex, baseDistance, camera]);
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
     const t = clock.getElapsedTime();
     if (arrangementRef.current) {
-      arrangementRef.current.rotation.y = Math.sin(t * 0.14) * 0.08;
-      arrangementRef.current.position.y = Math.sin(t * 0.25) * 0.016;
+      // Continuous luxury turntable rotation: 1 full 360° turn every ~30 seconds
+      const clampedDelta = Math.min(delta, 0.1);
+      arrangementRef.current.rotation.y += clampedDelta * ((Math.PI * 2) / 30);
+      arrangementRef.current.position.y = -0.04 + Math.sin(t * 0.25) * 0.012;
     }
   });
 
@@ -120,117 +121,148 @@ export default function BotanicalScene({
 
   return (
     <>
-      <color attach="background" args={['#050505']} />
-      <fog attach="fog" args={['#050505', 5.8, 11.6]} />
+      <color attach="background" args={['#030303']} />
+      <fog attach="fog" args={['#030303', 6.4, 12.6]} />
 
       <StudioLighting activeFlower={activeFlower} isMobile={isMobile} revealed={revealed} />
+      <AtmosphericVFX revealed={revealed} isMobile={isMobile} />
 
-      <group ref={arrangementRef} position={[0, 0.02, 0]}>
-        {/* Upper Crown: Two Black-Purple Bearded Irises */}
-        <BlackIris
-          flowerId="iris"
+      <group ref={arrangementRef} position={[0, -0.04, 0]} scale={0.9}>
+        {/* Hero 1: Large Luminous Ivory-Blush Oriental Lily (Left) */}
+        <BurgundyLily
+          flowerId="lily"
+          variant="ivory"
           tieOrigin={TIE_ORIGIN}
-          relHead={[-0.1, 1.46, -0.06]}
-          headRotation={[0.16, 0.15, 0.1]}
-          waistOffset={[-0.02, -0.02]}
-          lowerSplay={[0.02, 0.08]}
-          bow={[-0.02, -0.02]}
-          scale={0.86}
-          bloomed={!!bloomedFlowers.iris}
+          relHead={[-0.68, 1.04, 0.3]}
+          headRotation={[0.96, 0.38, 0.32]}
+          waistOffset={[-0.03, 0.02]}
+          lowerSplay={[0.055, -0.038]}
+          bow={[-0.09, 0.04]}
+          scale={0.96}
+          bloomed={!!bloomedFlowers.lily}
           onSelect={handleFlowerClick}
-          phaseOffset={2.2}
-          isMobile={isMobile}
-        />
-        <BlackIris
-          flowerId="iris2"
-          tieOrigin={TIE_ORIGIN}
-          relHead={[0.32, 1.38, -0.1]}
-          headRotation={[0.2, -0.45, -0.22]}
-          waistOffset={[0.03, -0.02]}
-          lowerSplay={[-0.04, 0.07]}
-          bow={[0.04, -0.02]}
-          scale={0.76}
-          bloomed={!!bloomedFlowers.iris2}
-          onSelect={handleFlowerClick}
-          phaseOffset={3.1}
+          phaseOffset={3.8}
           isMobile={isMobile}
         />
 
-        {/* Sweeping Side Silhouettes: Two Dark Burgundy Calla Lilies */}
-        <CallaLily
-          flowerId="calla"
+        {/* Hero 2: Tall Dramatic Deep Plum-Burgundy Oriental Lily (Top-Right) */}
+        <BurgundyLily
+          flowerId="lily2"
+          variant="plum"
           tieOrigin={TIE_ORIGIN}
-          relHead={[-0.48, 1.18, 0.08]}
-          headRotation={[0.24, 0.54, 0.36]}
-          waistOffset={[-0.04, 0.02]}
-          lowerSplay={[0.1, -0.08]}
-          bow={[-0.07, 0.03]}
-          scale={0.86}
-          bloomed={!!bloomedFlowers.calla}
-          onSelect={handleFlowerClick}
-          phaseOffset={0.2}
-          isMobile={isMobile}
-        />
-        <CallaLily
-          flowerId="calla2"
-          tieOrigin={TIE_ORIGIN}
-          relHead={[0.5, 1.12, 0.02]}
-          headRotation={[0.22, -0.68, -0.38]}
-          waistOffset={[0.04, 0.0]}
-          lowerSplay={[-0.09, -0.05]}
+          relHead={[0.62, 1.64, 0.12]}
+          headRotation={[0.82, -0.46, -0.26]}
+          waistOffset={[0.03, 0.01]}
+          lowerSplay={[-0.05, 0.01]}
           bow={[0.07, 0.02]}
-          scale={0.76}
-          bloomed={!!bloomedFlowers.calla2}
+          scale={1.04}
+          bloomed={!!bloomedFlowers.lily2}
           onSelect={handleFlowerClick}
-          phaseOffset={1.9}
+          phaseOffset={4.7}
           isMobile={isMobile}
         />
 
-        {/* Lush Overlapping Bouquet Heart: Four Velvet Wine-Red Roses */}
+        {/* Hero 3: Medium Deep Plum-Burgundy Lily (Lower-Center-Left) */}
+        <BurgundyLily
+          flowerId="lily3"
+          variant="burgundy"
+          tieOrigin={TIE_ORIGIN}
+          relHead={[-0.32, 0.6, 0.42]}
+          headRotation={[1.18, 0.24, 0.2]}
+          waistOffset={[-0.02, 0.03]}
+          lowerSplay={[0.03, -0.055]}
+          bow={[-0.04, 0.06]}
+          scale={0.68}
+          bloomed={!!bloomedFlowers.lily3}
+          onSelect={handleFlowerClick}
+          phaseOffset={5.3}
+          isMobile={isMobile}
+        />
+
+        {/* Rear Lilies for Seamless 360° Turntable Continuity */}
+        <BurgundyLily
+          flowerId="lily4"
+          variant="wine"
+          tieOrigin={TIE_ORIGIN}
+          relHead={[-0.44, 1.24, -0.34]}
+          headRotation={[0.9, 2.55, 0.2]}
+          waistOffset={[-0.02, -0.02]}
+          lowerSplay={[0.04, 0.048]}
+          bow={[-0.05, -0.04]}
+          scale={0.86}
+          bloomed={!!bloomedFlowers.lily4}
+          onSelect={handleFlowerClick}
+          phaseOffset={1.1}
+          isMobile={isMobile}
+        />
+        <BurgundyLily
+          flowerId="lily5"
+          variant="ivory"
+          tieOrigin={TIE_ORIGIN}
+          relHead={[0.42, 1.04, -0.36]}
+          headRotation={[0.92, -2.55, -0.22]}
+          waistOffset={[0.03, -0.02]}
+          lowerSplay={[-0.048, 0.048]}
+          bow={[0.05, -0.04]}
+          scale={0.84}
+          bloomed={!!bloomedFlowers.lily5}
+          onSelect={handleFlowerClick}
+          phaseOffset={2.9}
+          isMobile={isMobile}
+        />
+
+        {/* Front-Center-Right Sculpted Dusty Mauve-Rose (Unobstructed Foreground Star) */}
         <VelvetRose
           flowerId="rose"
+          variant="mauve"
           tieOrigin={TIE_ORIGIN}
-          relHead={[0.24, 1.0, 0.26]}
-          headRotation={[0.42, -0.28, -0.18]}
-          waistOffset={[0.02, 0.03]}
-          lowerSplay={[-0.07, -0.06]}
-          bow={[0.04, 0.04]}
-          scale={1.0}
-          petalCount={26}
-          baseOpen={0.18}
+          relHead={[0.24, 1.0, 0.48]}
+          headRotation={[1.22, -0.14, -0.08]}
+          waistOffset={[0.015, 0.028]}
+          lowerSplay={[-0.028, -0.042]}
+          bow={[0.035, 0.06]}
+          scale={0.62}
+          petalCount={28}
+          baseOpen={0.08}
           seedOffset={0}
           bloomed={!!bloomedFlowers.rose}
           onSelect={handleFlowerClick}
           phaseOffset={1.4}
           isMobile={isMobile}
         />
+
+        {/* Upper-Center Dusty Blush-Pink Rose (Clearly Framed Against Black Above) */}
         <VelvetRose
           flowerId="rose2"
+          variant="blush"
           tieOrigin={TIE_ORIGIN}
-          relHead={[-0.24, 0.96, 0.26]}
-          headRotation={[0.44, 0.32, 0.2]}
-          waistOffset={[-0.02, 0.03]}
-          lowerSplay={[0.07, -0.06]}
-          bow={[-0.04, 0.04]}
-          scale={0.92}
-          petalCount={22}
-          baseOpen={0.12}
+          relHead={[-0.1, 1.62, 0.18]}
+          headRotation={[0.78, 0.12, 0.08]}
+          waistOffset={[-0.01, 0.01]}
+          lowerSplay={[0.02, -0.02]}
+          bow={[-0.015, 0.02]}
+          scale={0.6}
+          petalCount={26}
+          baseOpen={0.08}
           seedOffset={31}
           bloomed={!!bloomedFlowers.rose2}
           onSelect={handleFlowerClick}
           phaseOffset={2.6}
           isMobile={isMobile}
         />
+
+        {/* Rear Center Rose for 360° Depth */}
         <VelvetRose
           flowerId="rose3"
+          variant="blush"
           tieOrigin={TIE_ORIGIN}
-          relHead={[0.02, 1.18, 0.16]}
-          headRotation={[0.28, 0.05, -0.05]}
-          waistOffset={[0.0, 0.01]}
-          lowerSplay={[0.01, -0.04]}
-          bow={[0.0, 0.03]}
-          scale={0.86}
-          petalCount={20}
+          relHead={[0.0, 1.24, -0.34]}
+          headRotation={[0.92, 3.1, 0.0]}
+          waistOffset={[0.0, -0.02]}
+          lowerSplay={[0.0, 0.04]}
+          bow={[0.0, -0.04]}
+          scale={0.62}
+          petalCount={22}
           baseOpen={0.08}
           seedOffset={67}
           bloomed={!!bloomedFlowers.rose3}
@@ -238,55 +270,8 @@ export default function BotanicalScene({
           phaseOffset={0.9}
           isMobile={isMobile}
         />
-        <VelvetRose
-          flowerId="rose4"
-          tieOrigin={TIE_ORIGIN}
-          relHead={[-0.44, 0.72, 0.24]}
-          headRotation={[0.56, 0.56, 0.34]}
-          waistOffset={[-0.04, 0.03]}
-          lowerSplay={[0.09, -0.07]}
-          bow={[-0.06, 0.05]}
-          scale={0.78}
-          petalCount={18}
-          baseOpen={0.05}
-          seedOffset={103}
-          bloomed={!!bloomedFlowers.rose4}
-          onSelect={handleFlowerClick}
-          phaseOffset={3.5}
-          isMobile={isMobile}
-        />
 
-        {/* Lower Front Cascade: Two Deep Burgundy Stargazer Lilies */}
-        <BurgundyLily
-          flowerId="lily"
-          tieOrigin={TIE_ORIGIN}
-          relHead={[0.04, 0.72, 0.34]}
-          headRotation={[0.42, -0.06, -0.04]}
-          waistOffset={[0.01, 0.04]}
-          lowerSplay={[-0.05, -0.09]}
-          bow={[0.02, 0.08]}
-          scale={0.84}
-          bloomed={!!bloomedFlowers.lily}
-          onSelect={handleFlowerClick}
-          phaseOffset={3.8}
-          isMobile={isMobile}
-        />
-        <BurgundyLily
-          flowerId="lily2"
-          tieOrigin={TIE_ORIGIN}
-          relHead={[0.44, 0.76, 0.22]}
-          headRotation={[0.44, -0.58, -0.3]}
-          waistOffset={[0.04, 0.03]}
-          lowerSplay={[-0.08, -0.06]}
-          bow={[0.06, 0.06]}
-          scale={0.72}
-          bloomed={!!bloomedFlowers.lily2}
-          onSelect={handleFlowerClick}
-          phaseOffset={4.7}
-          isMobile={isMobile}
-        />
-
-        {/* Hand-Tied Ribbon Waist, Eucalyptus Sprays, Unopened Buds & 14-Leaf Foliage Collar */}
+        {/* Hand-Tied Silk Ribbon, Trimmed Stems, Sweeping Leaves, Baby's Breath, Violet Cluster & Mini Accents */}
         <BotanicalBudsAndFoliage tieOrigin={TIE_ORIGIN} isMobile={isMobile} />
       </group>
 
@@ -297,8 +282,6 @@ export default function BotanicalScene({
         enableDamping
         dampingFactor={0.045}
         rotateSpeed={0.45}
-        autoRotate
-        autoRotateSpeed={0.18}
         minPolarAngle={Math.PI * 0.34}
         maxPolarAngle={Math.PI * 0.58}
         minAzimuthAngle={-Math.PI * 0.42}
